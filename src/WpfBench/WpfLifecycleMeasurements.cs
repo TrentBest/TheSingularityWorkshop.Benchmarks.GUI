@@ -96,8 +96,8 @@ internal static class WpfLifecycleMeasurements
 
         // Bind exact production methods once, outside all measured regions.
         Action<GuiNode> validate = validateMethod.CreateDelegate<Action<GuiNode>>();
-        Func<GuiNode, Action<string>?, FrameworkElement> materialize =
-            materializeMethod.CreateDelegate<Func<GuiNode, Action<string>?, FrameworkElement>>();
+        Func<GuiNode, Action<string>?, Action<string, string?>?, FrameworkElement> materialize =
+            materializeMethod.CreateDelegate<Func<GuiNode, Action<string>?, Action<string, string?>?, FrameworkElement>>();
 
         var rows = new List<string>
         {
@@ -110,7 +110,7 @@ internal static class WpfLifecycleMeasurements
             {
                 var warmupTree = CreateSemanticTree(sections);
                 validate(warmupTree);
-                _ = materialize(warmupTree, static _ => { });
+                _ = materialize(warmupTree, static _ => { }, null);
             }
 
             for (var sample = 1; sample <= SamplesPerCase; sample++)
@@ -124,7 +124,7 @@ internal static class WpfLifecycleMeasurements
                 if (sample % 2 == 1)
                 {
                     validation = MeasurePhase(() => validate(tree));
-                    materialization = MeasurePhase(() => rendered = materialize(tree, static _ => { }));
+                    materialization = MeasurePhase(() => rendered = materialize(tree, static _ => { }, null));
                 }
                 else
                 {
