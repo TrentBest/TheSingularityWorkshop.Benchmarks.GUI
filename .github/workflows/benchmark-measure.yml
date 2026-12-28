@@ -14,7 +14,7 @@ permissions:
 jobs:
   measure:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Check out benchmark repository
         uses: actions/checkout@v4
@@ -24,6 +24,18 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.GUI
           ref: development
           path: TheSingularityWorkshop.GUI
+      - name: Check out Experiences Sudoku domain development branch
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Experiences
+          ref: development
+          path: ExperiencesSource
+      - name: Check out WebPage Sudoku service development branch
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/WebPage
+          ref: development
+          path: WebPageSource
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
         with:
@@ -34,6 +46,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path results/environment | Out-Null
           "benchmark_commit=$(git rev-parse HEAD)" | Out-File results/environment/revisions.txt -Encoding utf8
           "gui_source_commit=$(git -C TheSingularityWorkshop.GUI rev-parse HEAD)" | Out-File results/environment/revisions.txt -Append -Encoding utf8
+          "experiences_source_commit=$(git -C ExperiencesSource rev-parse HEAD)" | Out-File results/environment/revisions.txt -Append -Encoding utf8
+          "webpage_source_commit=$(git -C WebPageSource rev-parse HEAD)" | Out-File results/environment/revisions.txt -Append -Encoding utf8
           "captured_at_utc=$(Get-Date -Format o)" | Out-File results/environment/revisions.txt -Append -Encoding utf8
           dotnet --info | Out-File results/environment/dotnet-info.txt -Encoding utf8
           Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber, CsSystemType, CsProcessorName, CsNumberOfLogicalProcessors, CsTotalPhysicalMemory | Format-List | Out-File results/environment/host.txt -Encoding utf8
@@ -69,15 +83,24 @@ jobs:
           Get-Item -LiteralPath $csvPath | Select-Object FullName, Length | Format-List
       - name: Measure Blazor render-tree construction
         run: dotnet run --project src/BlazorBench/TheSingularityWorkshop.Benchmarks.GUI.BlazorBench.csproj --configuration Release --no-build -- --filter "*Blazor*"
+      - name: Build Sudoku domain and service benchmark harness
+        run: dotnet build src/SudokuBench/TheSingularityWorkshop.Benchmarks.GUI.SudokuBench.csproj --configuration Release
+      - name: Measure Sudoku domain and WebPage service costs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE/results/sudoku" | Out-Null
+          $env:TSW_BENCHMARK_ARTIFACTS_DIR = "$env:GITHUB_WORKSPACE/results/sudoku/BenchmarkDotNet.Artifacts"
+          dotnet run --project src/SudokuBench/TheSingularityWorkshop.Benchmarks.GUI.SudokuBench.csproj --configuration Release --no-build -- --filter "*Sudoku*"
       - name: Upload measured results and environment
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gui-adapter-measurements-${{ github.run_id }}
+          name: gui-and-sudoku-measurements-${{ github.run_id }}
           path: |
             BenchmarkDotNet.Artifacts/**
             results/environment/**
             results/browser/**
             results/wpf/**
+            results/sudoku/**
           if-no-files-found: warn
           retention-days: 90
