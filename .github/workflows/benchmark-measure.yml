@@ -7,6 +7,8 @@ on:
     branches: [development]
     paths:
       - '.github/workflows/benchmark-measure.yml'
+      - 'src/WpfBench/**'
+      - 'src/SudokuBench/**'
 
 permissions:
   contents: read
