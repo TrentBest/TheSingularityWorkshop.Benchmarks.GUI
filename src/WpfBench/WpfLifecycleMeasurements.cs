@@ -128,7 +128,7 @@ internal static class WpfLifecycleMeasurements
                 }
                 else
                 {
-                    materialization = MeasurePhase(() => rendered = materialize(tree, static _ => { }));
+                    materialization = MeasurePhase(() => rendered = materialize(tree, static _ => { }, null));
                     validation = MeasurePhase(() => validate(tree));
                 }
 
